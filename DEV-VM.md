@@ -34,6 +34,18 @@ Optional: `ln -s "$PWD/../dev" ~/.local/bin/dev`
 - Only `~/projects` survives a rebuild. The Claude login is in the home folder, so log in again.
 - Git uses HTTPS; outbound port 22 is blocked.
 
+## Sudo and passwords
+
+- `fedora` has passwordless sudo, so agents can use root. This is the Fedora Cloud image's default
+  (cloud-init writes `/etc/sudoers.d/90-cloud-init-users`); adding a `users:` list to `user_data` in
+  `main.tf` can remove it. Checked by booting the image with only an SSH key (2026-12-22).
+- `fedora` and `root` have locked passwords and SSH accepts keys only. The virt-manager console
+  therefore has no login; if SSH breaks, use `dev rebuild`.
+- On purpose: a password the agent knows protects nothing. The VM and the firewall on its host are the
+  boundary, so never rely on limits set inside the guest, and do not share host folders into it.
+- Anything the agent can log in with is readable by it, root or not. Use git tokens limited to the
+  repos needed, with an expiry date, and do not forward your SSH agent.
+
 ## Projects disk
 
 Separate disk, formatted only when completely blank. `prevent_destroy` makes OpenTofu refuse to delete
