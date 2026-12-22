@@ -22,6 +22,7 @@ Optional: `ln -s "$PWD/../dev" ~/.local/bin/dev`
 | `dev run ./game` | Runs a graphical program in the VM, window appears on the host |
 | `dev port 8000` | Browser games: open `http://localhost:8000` on the host |
 | `dev ssh [CMD]` | Plain SSH |
+| `dev repo OWNER/REPO` | Clones a GitHub repo to `~/projects/REPO` with its own deploy key |
 | `dev rebuild` | New system disk, about 1.5 minutes. Keeps `~/projects`, **wipes everything else** |
 
 `dev` starts the VM if it is off and waits for first-boot setup to finish.
@@ -32,7 +33,7 @@ Optional: `ln -s "$PWD/../dev" ~/.local/bin/dev`
 - Both run on first boot only; use `dev rebuild` to apply changes.
 - No tokens or passwords there: they end up in the OpenTofu state and on the seed ISO.
 - Only `~/projects` survives a rebuild. The Claude login is in the home folder, so log in again.
-- Git uses HTTPS; outbound port 22 is blocked.
+- Outbound port 22 is blocked. Clone over HTTPS, or use `dev repo`, which uses SSH on port 443.
 
 ## Sudo and passwords
 
@@ -44,7 +45,25 @@ Optional: `ln -s "$PWD/../dev" ~/.local/bin/dev`
 - On purpose: a password the agent knows protects nothing. The VM and the firewall on its host are the
   boundary, so never rely on limits set inside the guest, and do not share host folders into it.
 - Anything the agent can log in with is readable by it, root or not. Use git tokens limited to the
-  repos needed, with an expiry date, and do not forward your SSH agent.
+  repos needed, with an expiry date, or `dev repo` keys. Do not forward your SSH agent.
+
+## GitHub keys, one per repo
+
+`dev repo OWNER/REPO` creates a key inside the VM, prints the public half and the GitHub page to add
+it on, waits, then clones. Tick "Allow write access" there if the agent should push. Running it again
+is safe: it keeps the key, and switches an existing HTTPS clone of that repo to it.
+
+- Private keys never leave the VM. They are in `~/projects/.deploy-keys/OWNER/REPO`, without a
+  passphrase, so they survive `dev rebuild`. Each clone's `core.sshCommand` points at its key.
+- A key opens one repo, but every agent in the VM can read all keys in it. To keep agents apart, use
+  separate VMs; a repo can have one key per VM (the key comment starts with the VM name).
+- To revoke: delete the key on GitHub (Settings > Deploy keys), then the two files in the VM.
+- Deploy keys do not expire and cannot open pull requests or use `gh`; that needs a token.
+- GitHub's host key is pinned in `dev-repo.sh`. If GitHub ever changes it, compare with
+  https://api.github.com/meta and update it there.
+
+Tested in a VM on the restricted network (2026-12-22): GitHub answers on 443 and refuses an unknown
+key; clone, rerun and push work against a stand-in for GitHub. Not tested: a key accepted by GitHub.
 
 ## Projects disk
 

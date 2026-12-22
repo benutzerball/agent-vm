@@ -4,6 +4,7 @@
 #   dev run CMD...      run a graphical program in the VM, window appears here (needs waypipe here)
 #   dev port N          make the VM's port N available at http://localhost:N
 #   dev ssh [CMD...]    plain SSH
+#   dev repo OWNER/REPO  clone a GitHub repo in the VM with its own deploy key
 #   dev rebuild         recreate the VM from scratch; keeps ~/projects, wipes everything else
 # Settings: DEV_VM (default dev), DEV_SSH_KEY (default: your usual SSH key)
 set -euo pipefail
@@ -34,8 +35,21 @@ case "$c" in
   run)  ready;  exec waypipe --no-gpu ssh "${opts[@]}" "fedora@$ip" "$@" ;;
   port) target; echo "http://localhost:$1  (Ctrl+C to stop)"; exec ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:$1:localhost:$1" "${opts[@]}" "fedora@$ip" ;;
   ssh)  target; exec ssh "${opts[@]}" "fedora@$ip" "$@" ;;
+  repo)
+    r=${1:-}
+    [[ $r =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9._-]+$ && ! $r =~ /\.{1,2}$ ]] || { echo "usage: dev repo OWNER/REPO" >&2; exit 2; }
+    ready
+    in_vm() { ssh "${opts[@]}" "fedora@$ip" bash -s "$1" "$r" < "$here/dev-repo.sh"; }
+    pub=$(in_vm key)
+    if ! in_vm check; then
+      printf '%s\n' "Add this key at https://github.com/$r/settings/keys/new" \
+        "Tick \"Allow write access\" if the agent should push." "" "$pub" ""
+      read -rp "Press Enter when it is added... "
+      in_vm check || { echo "GitHub does not accept the key for $r (or is unreachable). Run this again to retry." >&2; exit 1; }
+    fi
+    in_vm setup ;;
   rebuild)
     (cd "$here/tofu" && tofu apply "$@" -replace="libvirt_volume.disk[\"$vm\"]" -replace="libvirt_domain.vm[\"$vm\"]")
     [ ! -f "$known" ] || ssh-keygen -q -R "$vm" -f "$known" >/dev/null 2>&1 || true ;;
-  *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
