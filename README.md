@@ -1,6 +1,6 @@
 # Restricted VM network (Fedora + KVM)
 
-VMs on the libvirt network `restricted` can reach public servers on TCP 80/443 and use the
+VMs on the libvirt network `restricted` can reach public servers on TCP 80/443 and NTP (UDP 123), and use the
 host's DNS. Everything else they start is dropped, including LAN and VM-host access. The rules run
 on the VM host, so root inside the guest cannot remove them.
 
@@ -37,11 +37,11 @@ flush other rules, including firewalld's.
 
 ## Test results (2026-12-22)
 
-`test/nested-test.sh <cirros-0.6.3-x86_64-disk.img>` (image from download.cirros-cloud.net), 18/18 pass, ~75 s:
+`test/nested-test.sh <cirros-0.6.3-x86_64-disk.img>` (image from download.cirros-cloud.net), 19/19 pass, ~75 s:
 
 | Check | Unfiltered | Filtered |
 |---|---|---|
-| DNS via host, web 80, web 443 | open | open |
+| DNS via host, NTP, web 80, web 443 | open | open |
 | SSH 22, SMTP 587, DoT 853, 8080 to internet | open | blocked |
 | External DNS (UDP and TCP), ping | open | blocked |
 | Home router :80, upstream VM host :53, simulated LAN peer | open | blocked |
@@ -63,6 +63,8 @@ peer was not repeated), plus:
 - `dnf` metadata queries work from inside a VM
 - a second `tofu plan` reports no changes
 
+That run predates the NTP rule, which has only been tested in the nested rig so far.
+
 Not tested: loading at boot (needs a restart of the VM host), `setup-host.sh --remove`,
 and an existing virt-manager VM moved to this network.
 
@@ -72,8 +74,7 @@ and an existing virt-manager VM moved to this network.
   80/443 and use a filtering proxy with a domain allowlist.
 - DNS can carry data out, and the host resolver may reveal LAN hostnames.
 - Shared folders and SPICE clipboard bypass the network entirely; leave them off.
-- NTP is blocked, so guest clocks are not synchronised and may drift, especially after the host
-  sleeps. If that matters, add `udp dport 123 accept` next to the allowlist line.
+- NTP is allowed to any public server on UDP 123, another small path data could leave by.
 
 ## Notes for the next agent
 

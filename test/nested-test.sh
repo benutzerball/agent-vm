@@ -53,7 +53,7 @@ for m in open filtered; do
   pasta --config-net --no-map-gw -t none -u none -T none -U none -f -- bash "$here/nested-test.sh" --inner $m "$img" "$w/$m" > "$w/$m/run.log" 2>&1 &
 done; wait
 # expected result with the filter on; everything not listed must be blocked
-allow=" dns-via-host web-80 web-443 inbound-host-to-vm-ssh "
+allow=" dns-via-host ntp-123 web-80 web-443 inbound-host-to-vm-ssh "
 fail=0; n=0
 printf '%-26s %-11s %-9s %s\n' CHECK UNFILTERED FILTERED VERDICT
 while read -r _ name base; do
@@ -65,5 +65,5 @@ while read -r _ name base; do
   [ $v = PASS ] || fail=1
   printf '%-26s %-11s %-9s %s\n' "$name" "$base" "${got:-missing}" $v
 done < "$w/open/results"
-[ $n -eq 18 ] || { echo "expected 18 checks, got $n"; fail=1; }
+[ $n -eq 19 ] || { echo "expected 19 checks, got $n"; fail=1; }
 echo "logs: $w"; exit $fail

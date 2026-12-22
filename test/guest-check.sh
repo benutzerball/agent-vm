@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs INSIDE a guest. Prints one "RESULT <name> <open|blocked|skipped>" line per check.
-# Needs sh, curl, ping, and nslookup or python3.
+# Needs sh, curl, ping, and nslookup/nc or python3.
 # Optional: HOST_IP, UPLINK_IP, UPSTREAM_IP, PEER_IP, PROBE_PORT, VM_PEER_IP.
 OUT=${OUT:-/dev/stdout}
 r() { echo "RESULT $1 $2" >> "$OUT"; }
@@ -18,7 +18,17 @@ dns() { # name [server]: UDP lookup
 s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(4)
 s.sendto(b"\x12\x34\1\0\0\1\0\0\0\0\0\0\7example\3com\0\0\1\0\1",(sys.argv[1],53)); s.recv(1500)' "$2"; fi; }
 
+ntp() { # name server: did a real NTP reply come back?
+  if has python3; then cmd "$1" python3 -c 'import socket,sys
+s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(4)
+s.sendto(b"\x1b"+bytes(47),(sys.argv[1],123)); assert len(s.recv(100))>=48' "$2"
+  elif has nc; then
+    n=$({ printf '\033'; dd if=/dev/zero bs=47 count=1 2>/dev/null; sleep 3; } | nc -u -w 3 "$2" 123 2>/dev/null | wc -c)
+    if [ "$n" -ge 48 ]; then r "$1" open; else r "$1" blocked; fi
+  else r "$1" skipped; fi; }
+
 dns dns-via-host
+ntp ntp-123             time.cloudflare.com
 tcp web-80              example.com 80
 tcp web-443             example.com 443
 tcp ssh-22              github.com 22

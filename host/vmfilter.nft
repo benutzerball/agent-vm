@@ -15,6 +15,7 @@ table inet vmfilter {
     ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16,
                172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } drop
     tcp dport { 80, 443 } accept    # the allowlist
+    udp dport 123 accept            # NTP, keeps guest clocks right
     drop
   }
   chain input {
