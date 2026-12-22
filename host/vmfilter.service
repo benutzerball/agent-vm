@@ -1,0 +1,11 @@
+[Unit]
+Description=Restricted VM firewall
+Before=virtnetworkd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables/vmfilter.nft
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+# Default-deny firewall for VMs on virbr-restr. Runs on the VM host.
+# Drops here are final, whatever firewalld or libvirt accept in their own tables.
+add table inet vmfilter
+delete table inet vmfilter
+table inet vmfilter {
+  chain forward {
+    type filter hook forward priority -10; policy accept;
+    iifname "virbr-restr" jump from_vm
+    oifname "virbr-restr" ct state established,related accept
+    oifname "virbr-restr" drop
+  }
+  chain from_vm {
+    ct state established,related accept
+    meta nfproto ipv6 drop
+    ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16,
+               172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } drop
+    tcp dport { 80, 443 } accept    # the allowlist
+    drop
+  }
+  chain input {
+    type filter hook input priority -10; policy accept;
+    iifname "virbr-restr" jump to_host
+  }
+  chain to_host {
+    ct state established,related accept
+    udp dport { 53, 67 } accept     # DNS and DHCP from libvirt's dnsmasq
+    tcp dport 53 accept
+    drop
+  }
+}
