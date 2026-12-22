@@ -14,6 +14,7 @@ on the VM host, so root inside the guest cannot remove them.
 | `host/vmfilter.nft` | The firewall; edit the allowlist line to open ports |
 | `host/vmfilter.service` | Loads the firewall at boot, before libvirt's networks |
 | `tofu/` | VMs as code (OpenTofu, dmacvicar/libvirt provider) |
+| `DEV-VM.md` | Plan for a headless dev VM used over SSH |
 | `test/nested-test.sh` | A/B test with nested VMs; no root, no change to host networking |
 | `test/guest-check.sh` | Checks to run inside any guest |
 
