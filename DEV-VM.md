@@ -54,7 +54,7 @@ Then remove `dev` from `terraform.tfvars` and run `tofu apply`.
 - A forwarded window can read the host clipboard while focused.
 - Rendering is on the VM's CPU. Fine for 2D and light 3D; for heavy 3D run the build on the host.
 
-## Test results (1.5 GB, 1-2 vCPU nested VM)
+## Test results (1.5 GB, 2 vCPU nested VM)
 
 - First boot: about 65 s including Claude Code 2.1.355, all through the restricted firewall
 - tmux session survives a killed connection
