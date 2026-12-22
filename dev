@@ -1,0 +1,41 @@
+#!/bin/bash
+# Shortcut for the dev VM. Run on the VM host.
+#   dev                 open (or return to) the tmux session
+#   dev run CMD...      run a graphical program in the VM, window appears here (needs waypipe here)
+#   dev port N          make the VM's port N available at http://localhost:N
+#   dev ssh [CMD...]    plain SSH
+#   dev rebuild         recreate the VM from scratch; keeps ~/projects, wipes everything else
+# Settings: DEV_VM (default dev), DEV_SSH_KEY (default: your usual SSH key)
+set -euo pipefail
+vm=${DEV_VM:-dev}; here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+known=${XDG_STATE_HOME:-$HOME/.local/state}/dev-vm-known-hosts; mkdir -p "$(dirname "$known")"
+opts=(-o "HostKeyAlias=$vm" -o "UserKnownHostsFile=$known" -o StrictHostKeyChecking=accept-new)
+[ -z "${DEV_SSH_KEY:-}" ] || opts+=(-i "$DEV_SSH_KEY")
+v() { virsh -c qemu:///system "$@"; }
+target() {
+  [ "$(v domstate "$vm")" = running ] || v start "$vm" >&2
+  for _ in $(seq 60); do
+    ip=$(v domifaddr "$vm" --source lease | awk '/ipv4/{sub("/.*","",$4); print $4; exit}')
+    [ -n "$ip" ] && timeout 2 bash -c "</dev/tcp/$ip/22" 2>/dev/null && return
+    sleep 1
+  done
+  echo "$vm did not become reachable" >&2; exit 1
+}
+ready() { # a new VM accepts SSH before its first-boot installs are done
+  target
+  ssh "${opts[@]}" "fedora@$ip" 'f=/var/lib/cloud/instance/boot-finished; [ -e $f ] && exit
+    echo "First-boot setup is still running, waiting (up to 10 min)..." >&2
+    for _ in $(seq 300); do sleep 2; [ -e $f ] && exit; done
+    echo "Setup did not finish; see /var/log/cloud-init-output.log (dev ssh)" >&2; exit 1' </dev/null
+}
+c=${1:-}; [ $# = 0 ] || shift
+case "$c" in
+  '')   ready;  exec ssh -t "${opts[@]}" "fedora@$ip" tmux new -A -s main ;;
+  run)  ready;  exec waypipe --no-gpu ssh "${opts[@]}" "fedora@$ip" "$@" ;;
+  port) target; echo "http://localhost:$1  (Ctrl+C to stop)"; exec ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:$1:localhost:$1" "${opts[@]}" "fedora@$ip" ;;
+  ssh)  target; exec ssh "${opts[@]}" "fedora@$ip" "$@" ;;
+  rebuild)
+    (cd "$here/tofu" && tofu apply "$@" -replace="libvirt_volume.disk[\"$vm\"]" -replace="libvirt_domain.vm[\"$vm\"]")
+    [ ! -f "$known" ] || ssh-keygen -q -R "$vm" -f "$known" >/dev/null 2>&1 || true ;;
+  *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

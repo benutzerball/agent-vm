@@ -2,6 +2,16 @@
 ssh_public_key = "ssh-ed25519 AAAA... you@host"
 
 vms = {
-  sandbox = {}
-  # bigger = { memory_mib = 4096, vcpus = 4, disk_gib = 40 }
+  dev = {
+    memory_mib   = 4096
+    disk_gib     = 30
+    projects_gib = 30
+    packages = [
+      "tmux", "git", "waypipe",
+      # needed for graphical programs shown through waypipe
+      "mesa-dri-drivers", "mesa-libEGL", "mesa-libGL", "libwayland-client", "libwayland-egl", "libwayland-cursor", "libdecor"
+    ]
+    setup        = "setup/dev.sh"
+  }
+  # sandbox = {}    # plain VM with defaults
 }

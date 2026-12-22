@@ -26,11 +26,37 @@ resource "libvirt_volume" "disk" {
   }
 }
 
+# prevent_destroy: OpenTofu refuses any plan that would delete a projects disk.
+resource "libvirt_volume" "projects" {
+  for_each = { for k, v in var.vms : k => v if v.projects_gib > 0 }
+  name     = "${each.key}-projects.qcow2"
+  pool     = libvirt_pool.vms.name
+  capacity = each.value.projects_gib * 1024 * 1024 * 1024
+  target   = { format = { type = "qcow2" } }
+  lifecycle { prevent_destroy = true }
+}
+
+# First-boot setup. No secrets here: this ends up in the state file and on the seed ISO.
 resource "libvirt_cloudinit_disk" "seed" {
   for_each  = var.vms
   name      = "${each.key}-seed"
   meta_data = yamlencode({ instance-id = each.key, local-hostname = each.key })
-  user_data = "#cloud-config\n${yamlencode({ ssh_authorized_keys = [var.ssh_public_key] })}"
+  user_data = "#cloud-config\n${yamlencode({
+    ssh_authorized_keys = [var.ssh_public_key]
+    packages            = each.value.packages
+    write_files = concat(
+      each.value.projects_gib > 0 ? [{
+        path = "/opt/vm-setup/projects-disk.sh", permissions = "0755", content = file("${path.module}/setup/projects-disk.sh")
+      }] : [],
+      each.value.setup != null ? [{
+        path = "/opt/vm-setup/setup.sh", permissions = "0755", content = file("${path.module}/${each.value.setup}")
+      }] : [],
+    )
+    runcmd = concat(
+      each.value.projects_gib > 0 ? [["/opt/vm-setup/projects-disk.sh"]] : [],
+      each.value.setup != null ? [["runuser", "-l", "fedora", "-c", "/opt/vm-setup/setup.sh"]] : [],
+    )
+  })}"
 }
 
 resource "libvirt_volume" "seed" {
@@ -50,12 +76,16 @@ resource "libvirt_domain" "vm" {
   autostart   = each.value.autostart
   running     = true
 
+  # Shut down cleanly before a rebuild or removal. Without this the VM loses power and files
+  # written in the last seconds are lost, including on the projects disk.
+  destroy = { graceful = true, shutdown = { timeout = 90 } }
+
   os       = { type = "hvm", type_arch = "x86_64", type_machine = "q35", boot_devices = [{ dev = "hd" }] }
   cpu      = { mode = "host-passthrough" }
   features = { acpi = true }
 
   devices = {
-    disks = [
+    disks = concat([
       {
         source = { volume = { pool = libvirt_pool.vms.name, volume = libvirt_volume.disk[each.key].name } }
         driver = { name = "qemu", type = "qcow2" }
@@ -67,7 +97,12 @@ resource "libvirt_domain" "vm" {
         source    = { volume = { pool = libvirt_pool.vms.name, volume = libvirt_volume.seed[each.key].name } }
         target    = { dev = "sda", bus = "sata" }
       },
-    ]
+      ], each.value.projects_gib > 0 ? [{
+        source = { volume = { pool = libvirt_pool.vms.name, volume = libvirt_volume.projects[each.key].name } }
+        driver = { name = "qemu", type = "qcow2" }
+        target = { dev = "vdb", bus = "virtio" }
+        serial = "projects"
+    }] : [])
     interfaces = [{
       model       = { type = "virtio" }
       source      = { network = { network = "restricted" } }

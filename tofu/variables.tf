@@ -21,5 +21,9 @@ variable "vms" {
     vcpus      = optional(number, 2)
     disk_gib   = optional(number, 20)
     autostart  = optional(bool, false)
+    packages   = optional(list(string), []) # dnf packages installed on first boot
+    setup      = optional(string)           # script run once on first boot, as user fedora
+    # Separate disk mounted at ~/projects. Survives VM rebuilds. 0 = none.
+    projects_gib = optional(number, 0)
   }))
 }

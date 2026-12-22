@@ -1,46 +1,75 @@
-# Plan: headless dev VM
+# Headless dev VM
 
-Status: **agreed direction, not built yet.** Goal: chat with Claude Code over SSH in a VM on the
-`restricted` network, with graphics only when needed (e.g. testing a game by hand).
+Fedora 45 Cloud VM on the `restricted` network for Claude Code over SSH, with game windows shown on
+the host when needed. Status: built and tested with a temporary VM (2026-12-22). Not yet set up on
+the user's real computer.
 
-## Decisions
+## Set up (on the VM host)
 
-- New headless Fedora VM made with `tofu/`, on the user's real computer. The current GNOME VM stays
-  as a fallback until the new one is proven.
-- No desktop in the VM. In the current VM, GNOME, its terminal and the software updater hold over
-  500 MB of 3.8 GB RAM, with more swapped out.
-- Everything goes over SSH from host to VM, so no extra firewall ports are needed.
-- Git from inside the VM uses HTTPS, because outbound port 22 is blocked.
+    sudo ./root-setup.sh
+    cd tofu && ./get-image.sh && tofu init
+    cp terraform.tfvars.example terraform.tfvars    # add your SSH public key
+    tofu apply
+    ../dev                                          # then run: claude
 
-## Chat
+Optional: `ln -s "$PWD/../dev" ~/.local/bin/dev`
 
-    ssh -t fedora@<vm-ip> tmux new -A -s main
+## Daily use
 
-Creates the tmux session or reconnects to it; Claude keeps running when the connection drops.
+| Command | Does |
+|---|---|
+| `dev` | Opens or returns to the tmux session. Detach with Ctrl+B, D; Claude keeps running |
+| `dev run ./game` | Runs a graphical program in the VM, window appears on the host |
+| `dev port 8000` | Browser games: open `http://localhost:8000` on the host |
+| `dev ssh [CMD]` | Plain SSH |
+| `dev rebuild` | New system disk, about 1.5 minutes. Keeps `~/projects`, **wipes everything else** |
+
+`dev` starts the VM if it is off and waits for first-boot setup to finish.
+
+## Customising
+
+- `packages` in `terraform.tfvars`: dnf packages. `tofu/setup/dev.sh`: your own install steps.
+- Both run on first boot only; use `dev rebuild` to apply changes.
+- No tokens or passwords there: they end up in the OpenTofu state and on the seed ISO.
+- Only `~/projects` survives a rebuild. The Claude login is in the home folder, so log in again.
+- Git uses HTTPS; outbound port 22 is blocked.
+
+## Projects disk
+
+Separate disk, formatted only when completely blank. `prevent_destroy` makes OpenTofu refuse to delete
+it, so `tofu destroy` also fails while it exists. It is not a backup: push to git.
+
+To delete it on purpose:
+
+    cd tofu
+    tofu destroy -target='libvirt_domain.vm["dev"]'
+    virsh -c qemu:///system vol-delete --pool restricted-vms dev-projects.qcow2
+    tofu state rm 'libvirt_volume.projects["dev"]'
+
+Then remove `dev` from `terraform.tfvars` and run `tofu apply`.
 
 ## Graphics
 
-| Game | How to view it |
-|---|---|
-| Browser game | `ssh -L 8000:localhost:8000 fedora@<vm-ip>`, open `http://localhost:8000` on the host |
-| 2D or light desktop game | `waypipe ssh fedora@<vm-ip> ./game` shows only that window |
-| Heavy 3D | Run the build on the host, or add 3D acceleration to the VM. Both weaken isolation |
+- waypipe needs a Wayland desktop on the host and carries no sound.
+- A forwarded window can read the host clipboard while focused.
+- Rendering is on the VM's CPU. Fine for 2D and light 3D; for heavy 3D run the build on the host.
 
-waypipe is needed on both sides, needs a Wayland desktop on the host, and carries no sound.
-A forwarded window can read the host clipboard while it is focused.
-None of the graphics options have been tested yet.
+## Test results (1.5 GB, 1-2 vCPU nested VM)
 
-## To build
+- First boot: about 65 s including Claude Code 2.1.355, all through the restricted firewall
+- tmux session survives a killed connection
+- 2D pygame window over waypipe: about 100 fps. Trivial OpenGL (clear screen, llvmpipe): 766 fps;
+  a real 3D game will be far slower
+- Rebuild: files written just before it are intact, the rest is wiped
+- Firewall: same blocks as before. NTP was blocked because the live rules here predate the NTP rule;
+  rerun `sudo ./setup-host.sh`
 
-- [ ] Extend `tofu/` with first-boot setup through cloud-init: `tmux`, `git`, `waypipe`, Claude Code
-- [ ] Size for this VM: 4 GB RAM, 30 GB disk (both adjustable)
-- [ ] `dev` shortcut on the host for the SSH command above
-- [ ] Test the first-boot setup behind the restricted firewall
-- [ ] User: log in to Claude in the new VM, copy projects over
+Not tested: logging in to Claude in the VM, keyboard/mouse input to a forwarded game.
 
-cloud-init runs on first boot only. Changing the setup script affects new VMs, not existing ones.
-Do not put tokens or passwords in it: they end up in the OpenTofu state and the seed ISO.
+## Pitfalls found (for the next agent)
 
-## Open question
-
-What kind of games: browser, 2D or 3D? This decides whether waypipe is enough.
+- Keep the `destroy` block in `main.tf`. Without a clean shutdown a rebuild cut the power and left
+  a just-written file on the projects disk empty. The provider marks it experimental.
+- Keep `waypipe --no-gpu`. Without it waypipe fails in the VM on missing Vulkan.
+- The Cloud image lacks Wayland client libraries; they are in the example package list.
+- `cloud-init status --wait` can hang if started very early; `dev` checks `boot-finished` instead.

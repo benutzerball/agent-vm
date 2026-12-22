@@ -8,13 +8,14 @@ on the VM host, so root inside the guest cannot remove them.
 
 | Path | Purpose |
 |---|---|
-| `root-setup.sh` | One sudo run: OpenTofu + `setup-host.sh`; optional `--libvirt-group` |
+| `root-setup.sh` | One sudo run: OpenTofu, waypipe and `setup-host.sh`; optional `--libvirt-group` |
 | `setup-host.sh` | Installs or updates everything on the VM host; `--remove` undoes it |
 | `host/restricted.xml` | libvirt NAT network, 192.168.150.0/24, bridge `virbr-restr` |
 | `host/vmfilter.nft` | The firewall; edit the allowlist line to open ports |
 | `host/vmfilter.service` | Loads the firewall at boot, before libvirt's networks |
 | `tofu/` | VMs as code (OpenTofu, dmacvicar/libvirt provider) |
-| `DEV-VM.md` | Plan for a headless dev VM used over SSH |
+| `DEV-VM.md` | The headless dev VM: use, rebuilds, graphics, test results |
+| `dev` | Host command for the dev VM: chat, game windows, ports, rebuild |
 | `test/nested-test.sh` | A/B test with nested VMs; no root, no change to host networking |
 | `test/guest-check.sh` | Checks to run inside any guest |
 
@@ -25,10 +26,11 @@ Run on the VM host, not inside the VM to be restricted.
 1. Once: `sudo ./root-setup.sh` (network, firewall, OpenTofu)
 2. Once: `cd tofu && ./get-image.sh && tofu init` (Fedora 45 cloud image, checksum verified)
 3. `cp terraform.tfvars.example terraform.tfvars`, then set your SSH public key and VM list
-4. `tofu apply` prints each VM's IP; log in with `ssh fedora@<ip>`
+4. `tofu apply` prints each VM's IP; log in with `ssh fedora@<ip>`, or `../dev` for the dev VM
 
 Add or remove VMs by editing `vms` and running `tofu apply` again; it shows the plan first.
-Removing a VM from the list deletes its disk. `tofu destroy` removes all VMs in the list but
+Removing a VM from the list deletes its system disk; if it has a projects disk, OpenTofu refuses
+(see `DEV-VM.md`). `tofu destroy` removes all VMs in the list but
 leaves the network and firewall. The VMs show up in virt-manager as usual.
 
 For an existing virt-manager VM: set its NIC to network `restricted`, fully shut down, start.

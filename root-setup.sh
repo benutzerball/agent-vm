@@ -1,6 +1,6 @@
 #!/bin/bash
 # Everything that needs root, in one go. Read it, then run:
-#   sudo ./root-setup.sh                   install OpenTofu, set up the restricted network + firewall
+#   sudo ./root-setup.sh                   install OpenTofu + waypipe, set up the restricted network + firewall
 #   sudo ./root-setup.sh --libvirt-group   same, and let your user manage VMs without password prompts
 #
 # --libvirt-group is optional: members of "libvirt" can effectively become root on this machine,
@@ -18,8 +18,11 @@ esac
 user=${SUDO_USER:-}
 [ -n "$user" ] && [ "$user" != root ] || { echo "run via sudo from your normal user" >&2; exit 1; }
 
-echo "== 1/3 OpenTofu"
-if command -v tofu >/dev/null; then echo "already installed"; else dnf install opentofu; fi
+echo "== 1/3 OpenTofu, and waypipe for showing VM windows here"
+pkgs=()
+command -v tofu >/dev/null || pkgs+=(opentofu)
+command -v waypipe >/dev/null || pkgs+=(waypipe)
+if [ ${#pkgs[@]} = 0 ]; then echo "already installed"; else dnf install "${pkgs[@]}"; fi
 
 echo "== 2/3 restricted network and firewall"
 ./setup-host.sh
