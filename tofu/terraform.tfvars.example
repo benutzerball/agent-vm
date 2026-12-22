@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars
+ssh_public_key = "ssh-ed25519 AAAA... you@host"
+
+vms = {
+  sandbox = {}
+  # bigger = { memory_mib = 4096, vcpus = 4, disk_gib = 40 }
+}

@@ -13,16 +13,24 @@ on the VM host, so root inside the guest cannot remove them.
 | `host/restricted.xml` | libvirt NAT network, 192.168.150.0/24, bridge `virbr-restr` |
 | `host/vmfilter.nft` | The firewall; edit the allowlist line to open ports |
 | `host/vmfilter.service` | Loads the firewall at boot, before libvirt's networks |
+| `tofu/` | VMs as code (OpenTofu, dmacvicar/libvirt provider) |
 | `test/nested-test.sh` | A/B test with nested VMs; no root, no change to host networking |
 | `test/guest-check.sh` | Checks to run inside any guest |
 
 ## Use
 
-On the VM host (not inside the VM to be restricted):
+Run on the VM host, not inside the VM to be restricted.
 
-    sudo ./setup-host.sh
+1. Once: `sudo ./root-setup.sh` (network, firewall, OpenTofu)
+2. Once: `cd tofu && ./get-image.sh && tofu init` (Fedora 45 cloud image, checksum verified)
+3. `cp terraform.tfvars.example terraform.tfvars`, then set your SSH public key and VM list
+4. `tofu apply` prints each VM's IP; log in with `ssh fedora@<ip>`
 
-In virt-manager, set the VM's NIC to network `restricted`, then fully shut it down and start it.
+Add or remove VMs by editing `vms` and running `tofu apply` again; it shows the plan first.
+Removing a VM from the list deletes its disk. `tofu destroy` removes all VMs in the list but
+leaves the network and firewall. The VMs show up in virt-manager as usual.
+
+For an existing virt-manager VM: set its NIC to network `restricted`, fully shut down, start.
 
 A separate systemd unit is used because stopping or reloading Fedora's `nftables.service` can
 flush other rules, including firewalld's.
@@ -45,9 +53,18 @@ The test uses the real `vmfilter.nft` and KVM guests, but a network namespace pl
 with plain nftables NAT and dnsmasq standing in for libvirt. Separately, real libvirt accepted and
 started `restricted.xml`.
 
-Not tested yet:
-- `setup-host.sh` end to end (needs sudo), including boot order and coexistence with firewalld
-- VM-to-VM isolation (`<port isolated='yes'/>`)
+### Real libvirt + firewalld (2026-12-22)
+
+After `root-setup.sh`, two Fedora 45 VMs were created with `tofu apply` (52 s) and
+`test/guest-check.sh` was run in both. Same results as the Filtered column (the simulated LAN
+peer was not repeated), plus:
+
+- VM to VM, SSH and ping: blocked, while the host could reach SSH on both
+- `dnf` metadata queries work from inside a VM
+- a second `tofu plan` reports no changes
+
+Not tested: loading at boot (needs a restart of the VM host), `setup-host.sh --remove`,
+and an existing virt-manager VM moved to this network.
 
 ## Limits
 
@@ -55,11 +72,13 @@ Not tested yet:
   80/443 and use a filtering proxy with a domain allowlist.
 - DNS can carry data out, and the host resolver may reveal LAN hostnames.
 - Shared folders and SPICE clipboard bypass the network entirely; leave them off.
+- NTP is blocked, so guest clocks are not synchronised and may drift, especially after the host
+  sleeps. If that matters, add `udp dport 123 accept` next to the allowlist line.
 
 ## Notes for the next agent
 
-- sudo needs a password here. `virsh -c qemu:///system` raises a polkit prompt for the user; ask first.
+- sudo needs a password here; put root steps in a script for the user. The user is in group
+  `libvirt`, so `virsh -c qemu:///system` works without prompts.
 - The rig needs pasta's `-T none -U none`, otherwise it mirrors host port 53 and dnsmasq fails.
 - CirrOS needs JSON meta-data.
-- Next step: VM definitions as code. Proposed: OpenTofu with the dmacvicar/libvirt provider
-  (0.9.x). Not installed; needs the user's approval.
+- This VM has 4 GB RAM; two 768 MB test VMs already push it into swap.
