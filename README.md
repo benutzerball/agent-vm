@@ -8,6 +8,7 @@ on the VM host, so root inside the guest cannot remove them.
 
 | Path | Purpose |
 |---|---|
+| `root-setup.sh` | One sudo run: OpenTofu + `setup-host.sh`; optional `--libvirt-group` |
 | `setup-host.sh` | Installs or updates everything on the VM host; `--remove` undoes it |
 | `host/restricted.xml` | libvirt NAT network, 192.168.150.0/24, bridge `virbr-restr` |
 | `host/vmfilter.nft` | The firewall; edit the allowlist line to open ports |
