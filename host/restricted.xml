@@ -4,6 +4,11 @@
   <bridge name='virbr-restr' stp='on' delay='0'/>
   <!-- VMs on this network cannot talk to each other -->
   <port isolated='yes'/>
+  <!-- DNS goes to Quad9, not to the host's own resolver, which is usually the home router -->
+  <dns>
+    <forwarder addr='9.9.9.9'/>
+    <forwarder addr='149.112.112.112'/>
+  </dns>
   <ip address='192.168.150.1' netmask='255.255.255.0'>
     <dhcp><range start='192.168.150.10' end='192.168.150.100'/></dhcp>
   </ip>

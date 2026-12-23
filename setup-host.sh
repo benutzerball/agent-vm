@@ -10,12 +10,21 @@ v() { virsh -c qemu:///system "$@"; }
 exists() { v net-info restricted >/dev/null 2>&1; }
 # no "| grep -q": it stops reading early, virsh then dies of SIGPIPE and pipefail reports failure
 active() { grep -qx restricted <<<"$(v net-list --name)"; }
+in_use() { [ -n "$(ls /sys/class/net/virbr-restr/brif 2>/dev/null)" ]; }
+define() { # create the network, or update the saved definition of an existing one (needs its uuid)
+  local xml; xml=$(<restricted.xml)
+  if exists; then xml=${xml/<network>/<network><uuid>$(v net-uuid restricted | head -1)</uuid>}; fi
+  v net-define /dev/stdin <<<"$xml"
+}
+# without what libvirt fills in by itself: bridge MAC, NAT port range, number of VMs
+settings() { v net-dumpxml restricted "$@" | sed -E "/<mac |<\/?(forward|nat)\b|<port start/d; s/ connections='[0-9]+'//"; }
+outdated() { [ "$(settings)" != "$(settings --inactive)" ]; }   # running network differs from the saved one
 
 if [ "${1:-}" = --remove ]; then
   # network goes first, so no VM is ever left on it without the firewall
   if exists; then
     if active; then
-      [ -z "$(ls /sys/class/net/virbr-restr/brif 2>/dev/null)" ] || { echo "VMs still attached; shut them down first" >&2; exit 1; }
+      ! in_use || { echo "VMs still attached; shut them down first" >&2; exit 1; }
       v net-destroy restricted
     fi
     v net-undefine restricted
@@ -37,7 +46,11 @@ systemctl daemon-reload
 systemctl enable vmfilter.service
 systemctl restart vmfilter.service
 nft list table inet vmfilter >/dev/null   # firewall must be live before the network starts
-exists || v net-define restricted.xml
+define
 v net-autostart restricted
+if active && outdated; then
+  ! in_use || { echo "network settings changed: shut down the VMs on it, then run this again" >&2; exit 1; }
+  v net-destroy restricted
+fi
 active || v net-start restricted
 echo "ready: attach VMs with network=restricted, then run test/guest-check.sh inside one"

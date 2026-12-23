@@ -13,6 +13,7 @@ check() { # description command...
 gone() { ! "$@"; }
 # no "| grep -q": it stops reading early, virsh then dies of SIGPIPE and pipefail reports failure
 net_is() { grep -Eq "^$1: +yes" <<<"$(LC_ALL=C v net-info restricted)"; }
+uses_quad9() { grep -Fq "forwarder addr='9.9.9.9'" <<<"$(v net-dumpxml restricted)"; }
 rules_have() { grep -Fq "$1" <<<"$(nft list table inet vmfilter)"; }
 
 run() {
@@ -28,6 +29,7 @@ run() {
   ./setup-host.sh
   check "network active"          net_is Active
   check "network autostarts"      net_is Autostart
+  check "DNS goes to Quad9"       uses_quad9
   check "service active"          systemctl is-active vmfilter.service
   check "service enabled"         systemctl is-enabled vmfilter.service
   check "rules file up to date"   cmp host/vmfilter.nft /etc/nftables/vmfilter.nft

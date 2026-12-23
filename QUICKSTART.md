@@ -1,13 +1,13 @@
 # Quick start
 
-For a Fedora computer with KVM. Run everything on that computer, from the `VM-setup` folder.
+For a Fedora computer with KVM. Run everything on that computer, from the `agent-vm` folder.
 The example VM uses 4 GB of memory and up to 60 GB of disk; change that in `tofu/terraform.tfvars`.
 
 ## Set up, once
 
 **1. Get the files**
 
-    git clone https://github.com/benutzerball/VM-setup.git && cd VM-setup
+    git clone https://github.com/benutzerball/agent-vm.git && cd agent-vm
 
 **2. Check that KVM works.** This should print a list of VMs, even if it is empty
 
