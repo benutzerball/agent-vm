@@ -11,7 +11,7 @@ inside the VM cannot switch it off.
 | From the VM | |
 |---|---|
 | Websites, package mirrors, HTTPS APIs (TCP 80 and 443) | allowed |
-| DNS through the host, answered by [Quad9](https://quad9.net); time sync (NTP) | allowed |
+| DNS through the host, answered by [Quad9](https://quad9.net), with Google as backup; time sync (NTP) | allowed |
 | Your router and other devices on the home network | blocked |
 | Services on the host computer | blocked |
 | Other VMs on the same network | blocked |
@@ -50,8 +50,8 @@ Claude Code is installed by default. For another agent, edit `tofu/setup/dev.sh`
 - **Forwarded windows are a way around the firewall.** `ssh -X` is the riskiest; see
   [Graphics](DEV-VM.md#graphics).
 - **Shared folders and SPICE clipboard sharing** also bypass the firewall. They are off; leave them off.
-- **Names in your host's `/etc/hosts`** can be looked up from the VM. Other DNS lookups go to Quad9, unencrypted,
-  so your router's list of device names stays hidden.
+- **Names in your host's `/etc/hosts`** can be looked up from the VM. Other DNS lookups go to Quad9 or
+  Google, unencrypted, so your router's list of device names stays hidden.
 
 For code you actively distrust, remove ports 80 and 443 and use a filtering proxy with a list of allowed sites.
 
@@ -60,7 +60,8 @@ For code you actively distrust, remove ports 80 and 443 and use a filtering prox
 - **VMs:** edit `tofu/terraform.tfvars`, then run `tofu apply` in `tofu/`. It shows the plan first.
   Removing a VM from the list deletes its system disk, but OpenTofu refuses to delete a projects disk.
 - **DNS provider:** edit the two addresses in `host/restricted.xml`, shut down the VMs, then run
-  `sudo ./setup-host.sh`.
+  `sudo ./setup-host.sh`. If Quad9 is blocked in your country, do this and put Google (`8.8.8.8`) first:
+  the backup works without it, but every new lookup then waits about 5 seconds for Quad9.
 - **Open ports:** edit the allowlist line in `host/vmfilter.nft`, then run `sudo ./setup-host.sh`.
 - **An existing virt-manager VM:** set its network card to the network `restricted`, shut it down fully
   and start it again.

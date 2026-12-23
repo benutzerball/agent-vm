@@ -37,6 +37,8 @@ With real libvirt and firewalld, two VMs made with `tofu apply`:
   added later and has not been run yet.
 - DNS goes to Quad9: from a VM, `on.quad9.net` gives 216.21.3.77 (other resolvers give another address),
   Quad9's test domain `isitblocked.org` is refused, and names of devices on the home network are not found.
+- DNS backup: with Quad9 up, 40 of 40 lookups went to Quad9 and none to Google. With an unreachable address in
+  its place, lookups from a VM were answered by Google after 5.3 s each; repeated names come from the cache.
 - `setup-host.sh` updates an existing network and restarts it only if its settings changed. That part was run
   on its own, not yet as the whole script with `sudo`.
 
@@ -63,6 +65,8 @@ Not tested: keyboard and mouse in a forwarded game, and setup without `--libvirt
 - Keep `waypipe --no-gpu`. Without it waypipe fails in the VM on missing Vulkan.
 - The Cloud image lacks Wayland client libraries; they are in the example package list.
 - `cloud-init status --wait` can hang if started very early; `dev` checks `boot-finished` instead.
+- Keep it at two DNS servers in `restricted.xml`. libvirt makes dnsmasq try them strictly in order, one per
+  client retry. With two unreachable servers before Google, lookups failed after 10 s without reaching it.
 - The firewall has its own systemd unit because stopping or reloading Fedora's `nftables.service` can
   flush other rules, including firewalld's.
 - `nested-test.sh` needs pasta's `-T none -U none`, otherwise it mirrors host port 53 and dnsmasq fails.
