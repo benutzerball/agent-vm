@@ -5,9 +5,9 @@ The example VM uses 4 GB of memory and up to 60 GB of disk; change that in `tofu
 
 ## Set up, once
 
-**1. Get the files** (private repo, so your GitHub SSH key must be set up)
+**1. Get the files**
 
-    git clone git@github.com:benutzerball/VM-setup.git && cd VM-setup
+    git clone https://github.com/benutzerball/VM-setup.git && cd VM-setup
 
 **2. Check that KVM works.** This should print a list of VMs, even if it is empty
 
@@ -64,4 +64,5 @@ Firewall. Only `dns-via-host`, `ntp-123`, `web-80` and `web-443` should be `open
 
     ./dev ssh sh -s < test/guest-check.sh
 
-More: `README.md` (network and firewall), `DEV-VM.md` (the VM, deleting it, game windows).
+More: [README.md](README.md) (what is protected and what is not), [DEV-VM.md](DEV-VM.md) (the VM, graphical
+programs, deleting it).

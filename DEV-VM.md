@@ -1,18 +1,9 @@
-# Headless dev VM
+# The dev VM
 
-Fedora 45 Cloud VM on the `restricted` network for Claude Code over SSH, with game windows shown on
-the host when needed. Status: built and tested with a temporary VM (2026-12-22). Not yet set up on
-the user's real computer.
+A Fedora 45 Cloud VM without a desktop, used over SSH. Windows of graphical programs can be shown on the
+host. To set it up, follow [QUICKSTART.md](QUICKSTART.md).
 
-## Set up (on the VM host)
-
-    sudo ./root-setup.sh
-    cd tofu && ./get-image.sh && tofu init
-    cp terraform.tfvars.example terraform.tfvars    # add your SSH public key
-    tofu apply
-    ../dev                                          # then run: claude
-
-Optional: `ln -s "$PWD/../dev" ~/.local/bin/dev`
+To run `dev` from any folder: `ln -s "$PWD/dev" ~/.local/bin/dev`
 
 ## Daily use
 
@@ -39,7 +30,7 @@ Optional: `ln -s "$PWD/../dev" ~/.local/bin/dev`
 
 - `fedora` has passwordless sudo, so agents can use root. This is the Fedora Cloud image's default
   (cloud-init writes `/etc/sudoers.d/90-cloud-init-users`); adding a `users:` list to `user_data` in
-  `main.tf` can remove it. Checked by booting the image with only an SSH key (2026-12-22).
+  `main.tf` can remove it.
 - `fedora` and `root` have locked passwords and SSH accepts keys only. The virt-manager console
   therefore has no login; if SSH breaks, use `dev rebuild`.
 - On purpose: a password the agent knows protects nothing. The VM and the firewall on its host are the
@@ -62,11 +53,6 @@ is safe: it keeps the key, and switches an existing HTTPS clone of that repo to 
 - GitHub's host key is pinned in `dev-repo.sh`. If GitHub ever changes it, compare with
   https://api.github.com/meta and update it there.
 
-Tested in a VM on the restricted network (2026-12-22): GitHub answers on 443 and refuses an unknown
-key; clone, rerun and push work against a stand-in for GitHub. With a real key added on
-GitHub (2026-12-23): clone, push, deleting a branch, repairing an HTTPS clone by running it again, and
-fetching with the same key after `dev rebuild` all work.
-
 ## Projects disk
 
 Separate disk, formatted only when completely blank. `prevent_destroy` makes OpenTofu refuse to delete
@@ -83,36 +69,20 @@ Then remove `dev` from `terraform.tfvars` and run `tofu apply`.
 
 ## Graphics
 
-- waypipe needs a Wayland desktop on the host and carries no sound.
-- A forwarded window can read the host clipboard while focused.
-- Rendering is on the VM's CPU. Fine for 2D and light 3D; for heavy 3D run the build on the host.
+Rendering is on the VM's CPU. That is fine for 2D and light 3D; for heavy 3D run the build on the host.
 
-## Test results (1.5 GB, 2 vCPU nested VM)
+**Wayland, with waypipe (preferred).** `dev run PROGRAM`. Needs a Wayland desktop on the host and the graphics
+packages from `terraform.tfvars.example` in the VM. No sound. A forwarded window can read the host clipboard
+while focused.
 
-- First boot: about 65 s including Claude Code 2.1.355, all through the restricted firewall
-- tmux session survives a killed connection
-- 2D pygame window over waypipe: about 100 fps. Trivial OpenGL (clear screen, llvmpipe): 766 fps;
-  a real 3D game will be far slower
-- Rebuild: files written just before it are intact, the rest is wiped
-- Firewall: same blocks as before. NTP was blocked by outdated live rules; it works since they were
-  updated on 2026-12-23. After pulling changes to `host/`, rerun `sudo ./setup-host.sh`
+**X11, with SSH.** For programs that only support X11. Install `xauth` in the VM once, then start the
+program from a terminal on the host:
 
-Second run (2026-12-23), new VM made with `tofu apply`:
+    ./dev ssh sudo dnf install -y xorg-x11-xauth xeyes
+    ./dev ssh -X xeyes
 
-- Passwordless sudo works for `fedora` over plain SSH and inside tmux, where the agent runs;
-  installing a package with `sudo dnf` works too
-- `dev rebuild`: about 70 s until first-boot setup is done; projects and keys intact, home folder wiped
-- `dev port` works; a service listening on the VM host is not reachable from the VM
+`xeyes` is only a test program. To keep `xauth` after a rebuild, add `xorg-x11-xauth` to `packages`.
 
-- Logging in to Claude in the VM works without a browser there: `claude auth login` prints a link to
-  open on any device, then asks for the code. Claude in the VM ran `sudo id` as root
-
-Not tested: keyboard/mouse input to a forwarded game (skipped for now at the user's request).
-
-## Pitfalls found (for the next agent)
-
-- Keep the `destroy` block in `main.tf`. Without a clean shutdown a rebuild cut the power and left
-  a just-written file on the projects disk empty. The provider marks it experimental.
-- Keep `waypipe --no-gpu`. Without it waypipe fails in the VM on missing Vulkan.
-- The Cloud image lacks Wayland client libraries; they are in the example package list.
-- `cloud-init status --wait` can hang if started very early; `dev` checks `boot-finished` instead.
+Use `-X` only with programs you trust, and close them when done. On Fedora it gives the VM full access to the
+host's X11 display while connected: anything in the VM, including an agent, may read what you type in other
+X11 windows, take pictures of them or send them input. The firewall does not see this traffic.
