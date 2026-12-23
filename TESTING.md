@@ -33,14 +33,15 @@ With real libvirt and firewalld, two VMs made with `tofu apply`:
 - After a restart of the host, the firewall was loaded before libvirt created the network.
 - An existing VM moved from an ordinary NAT network to `restricted`: everything was open before, only
   web and DNS after.
-- `reinstall-test.sh`: all 12 checks passed; `--remove` leaves nothing behind. A 13th check, for Quad9, was
-  added later and has not been run yet.
+- `reinstall-test.sh`: all 13 checks pass; `--remove` leaves nothing behind.
 - DNS goes to Quad9: from a VM, `on.quad9.net` gives 216.21.3.77 (other resolvers give another address),
   Quad9's test domain `isitblocked.org` is refused, and names of devices on the home network are not found.
 - DNS backup: with Quad9 up, 40 of 40 lookups went to Quad9 and none to Google. With an unreachable address in
   its place, lookups from a VM were answered by Google after 5.3 s each; repeated names come from the cache.
-- `setup-host.sh` updates an existing network and restarts it only if its settings changed. That part was run
-  on its own, not yet as the whole script with `sudo`.
+- Upgrading with `setup-host.sh` from the version without Quad9: refuses while a VM is attached and leaves the
+  network running, works once none is, and a second run does not restart the network.
+- The upgrade and the 13-check run were done in a Fedora VM with its own libvirt, on another subnet and
+  without firewalld.
 
 ## Dev VM
 
