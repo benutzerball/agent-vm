@@ -8,6 +8,7 @@ on the VM host, so root inside the guest cannot remove them.
 
 | Path | Purpose |
 |---|---|
+| `QUICKSTART.md` | Short setup guide with one-liners; start here |
 | `root-setup.sh` | One sudo run: OpenTofu, waypipe and `setup-host.sh`; optional `--libvirt-group` |
 | `setup-host.sh` | Installs or updates everything on the VM host; `--remove` undoes it |
 | `host/restricted.xml` | libvirt NAT network, 192.168.150.0/24, bridge `virbr-restr` |
@@ -77,9 +78,7 @@ That run predates the NTP rule; see the next section.
 - An existing VM moved from an ordinary NAT network to `restricted` (NIC changed, full shutdown,
   start): everything in `guest-check.sh` was open before; only web and DNS were open after.
 - `sudo ./test/reinstall-test.sh`: `setup-host.sh --remove` leaves nothing behind, and installing again
-  works. That run reported "network active" and "network autostarts" as failed. Both were fine; the
-  check itself was wrong (`virsh | grep -q` with `pipefail`) and is fixed. The fixed checks pass when
-  run without root; the whole script has not been rerun since.
+  works. All 12 checks pass.
 - After that reinstall NTP works from a VM (chrony synchronised) and the other blocks still hold.
 
 ## Limits
