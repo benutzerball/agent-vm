@@ -104,7 +104,10 @@ Second run (2026-12-23), new VM made with `tofu apply`:
 - `dev rebuild`: about 70 s until first-boot setup is done; projects and keys intact, home folder wiped
 - `dev port` works; a service listening on the VM host is not reachable from the VM
 
-Not tested: logging in to Claude in the VM, keyboard/mouse input to a forwarded game.
+- Logging in to Claude in the VM works without a browser there: `claude auth login` prints a link to
+  open on any device, then asks for the code. Claude in the VM ran `sudo id` as root
+
+Not tested: keyboard/mouse input to a forwarded game (skipped for now at the user's request).
 
 ## Pitfalls found (for the next agent)
 
