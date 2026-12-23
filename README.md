@@ -68,7 +68,7 @@ peer was not repeated), plus:
 - `dnf` metadata queries work from inside a VM
 - a second `tofu plan` reports no changes
 
-That run predates the NTP rule, which has only been tested in the nested rig so far.
+That run predates the NTP rule; see the next section.
 
 ### Boot and existing VMs (2026-12-23)
 
@@ -76,9 +76,11 @@ That run predates the NTP rule, which has only been tested in the nested rig so 
   created `virbr-restr`; the filter was working in a VM started afterwards.
 - An existing VM moved from an ordinary NAT network to `restricted` (NIC changed, full shutdown,
   start): everything in `guest-check.sh` was open before; only web and DNS were open after.
-- NTP was still blocked, because the rules installed here predate the NTP rule.
-
-Not tested: `setup-host.sh --remove`, and NTP on real libvirt (rerun `sudo ./setup-host.sh` first).
+- `sudo ./test/reinstall-test.sh`: `setup-host.sh --remove` leaves nothing behind, and installing again
+  works. That run reported "network active" and "network autostarts" as failed. Both were fine; the
+  check itself was wrong (`virsh | grep -q` with `pipefail`) and is fixed. The fixed checks pass when
+  run without root; the whole script has not been rerun since.
+- After that reinstall NTP works from a VM (chrony synchronised) and the other blocks still hold.
 
 ## Limits
 

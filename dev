@@ -16,7 +16,7 @@ v() { virsh -c qemu:///system "$@"; }
 target() {
   [ "$(v domstate "$vm")" = running ] || v start "$vm" >&2
   for _ in $(seq 60); do
-    ip=$(v domifaddr "$vm" --source lease | awk '/ipv4/{sub("/.*","",$4); print $4; exit}')
+    ip=$(v domifaddr "$vm" --source lease | awk '/ipv4/ && !n++ {sub("/.*","",$4); print $4}')
     [ -n "$ip" ] && timeout 2 bash -c "</dev/tcp/$ip/22" 2>/dev/null && return
     sleep 1
   done

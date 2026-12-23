@@ -11,8 +11,9 @@ fail=0
 check() { # description command...
   if "${@:2}" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=1; fi; }
 gone() { ! "$@"; }
-net_is() { LC_ALL=C v net-info restricted | grep -Eq "^$1: +yes"; }
-rules_have() { nft list table inet vmfilter | grep -Fq "$1"; }
+# no "| grep -q": it stops reading early, virsh then dies of SIGPIPE and pipefail reports failure
+net_is() { grep -Eq "^$1: +yes" <<<"$(LC_ALL=C v net-info restricted)"; }
+rules_have() { grep -Fq "$1" <<<"$(nft list table inet vmfilter)"; }
 
 run() {
   date

@@ -8,7 +8,8 @@ cd "$(dirname "$0")/host"
 for t in nft virsh systemctl; do command -v $t >/dev/null || { echo "missing: $t" >&2; exit 1; }; done
 v() { virsh -c qemu:///system "$@"; }
 exists() { v net-info restricted >/dev/null 2>&1; }
-active() { v net-list --name | grep -qx restricted; }
+# no "| grep -q": it stops reading early, virsh then dies of SIGPIPE and pipefail reports failure
+active() { grep -qx restricted <<<"$(v net-list --name)"; }
 
 if [ "${1:-}" = --remove ]; then
   # network goes first, so no VM is ever left on it without the firewall

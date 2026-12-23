@@ -94,8 +94,8 @@ Then remove `dev` from `terraform.tfvars` and run `tofu apply`.
 - 2D pygame window over waypipe: about 100 fps. Trivial OpenGL (clear screen, llvmpipe): 766 fps;
   a real 3D game will be far slower
 - Rebuild: files written just before it are intact, the rest is wiped
-- Firewall: same blocks as before. NTP was blocked because the live rules here predate the NTP rule;
-  rerun `sudo ./setup-host.sh`
+- Firewall: same blocks as before. NTP was blocked by outdated live rules; it works since they were
+  updated on 2026-12-23. After pulling changes to `host/`, rerun `sudo ./setup-host.sh`
 
 Second run (2026-12-23), new VM made with `tofu apply`:
 
