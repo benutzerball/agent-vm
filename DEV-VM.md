@@ -63,7 +63,9 @@ is safe: it keeps the key, and switches an existing HTTPS clone of that repo to 
   https://api.github.com/meta and update it there.
 
 Tested in a VM on the restricted network (2026-12-22): GitHub answers on 443 and refuses an unknown
-key; clone, rerun and push work against a stand-in for GitHub. Not tested: a key accepted by GitHub.
+key; clone, rerun and push work against a stand-in for GitHub. With a real key added on
+GitHub (2026-12-23): clone, push, deleting a branch, repairing an HTTPS clone by running it again, and
+fetching with the same key after `dev rebuild` all work.
 
 ## Projects disk
 
@@ -99,6 +101,7 @@ Second run (2026-12-23), new VM made with `tofu apply`:
 
 - Passwordless sudo works for `fedora` over plain SSH and inside tmux, where the agent runs;
   installing a package with `sudo dnf` works too
+- `dev rebuild`: about 70 s until first-boot setup is done; projects and keys intact, home folder wiped
 - `dev port` works; a service listening on the VM host is not reachable from the VM
 
 Not tested: logging in to Claude in the VM, keyboard/mouse input to a forwarded game.
