@@ -18,6 +18,7 @@ on the VM host, so root inside the guest cannot remove them.
 | `dev` | Host command for the dev VM: chat, game windows, ports, rebuild |
 | `dev-repo.sh` | Runs inside the VM for `dev repo`: per-repo GitHub deploy keys |
 | `test/nested-test.sh` | A/B test with nested VMs; no root, no change to host networking |
+| `test/reinstall-test.sh` | sudo; removes and reinstalls network + firewall, checks both, updates old rules |
 | `test/guest-check.sh` | Checks to run inside any guest |
 
 ## Use
