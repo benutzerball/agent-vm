@@ -1,10 +1,10 @@
 # Sandbox VM for coding agents
 
-A lightweight Fedora VM (580 MB download, from about 2 GB on disk) where coding agents get full `sudo`,
-behind a small firewall that keeps them out of your home network. It is for people who run agents such as
-Claude Code on their own Linux computer and want them to install packages and run anything, without access
-to that computer or to the router, NAS and other devices at home. The firewall runs on the host, not in
-the VM, so even root inside the VM cannot switch it off.
+A lightweight Fedora VM (from 2 GB disk and 1.5 GB RAM) where coding agents get full `sudo`, behind a small
+firewall that keeps them out of your home network. It is for people who run agents such as Claude Code on
+their own Linux computer and want them to install packages and run anything, without access to that computer
+or to the router, NAS and other devices at home. The firewall runs on the host, not in the VM, so even root
+inside the VM cannot switch it off.
 
 ## What the VM can reach
 
@@ -22,7 +22,9 @@ You can still connect from the host to the VM. Other devices cannot.
 ## What you need
 
 - A Fedora computer (x86_64) with KVM. Built and tested on Fedora 45; other distributions are not supported.
-- 4 GB of memory for the VM by default. It has been tested with 1.5 GB.
+- Memory: the example settings give the VM 4 GB. It has been tested with 1.5 GB, without graphical programs.
+- Disk: about 2 GB after setup, a bit more with the graphics packages. It grows with use, up to 60 GB with the
+  example settings. The download is 580 MB plus packages.
 - `sudo` once, to install the firewall, the network and [OpenTofu](https://opentofu.org).
 
 ## Get started
@@ -74,3 +76,7 @@ For code you actively distrust, remove ports 80 and 443 and use a filtering prox
 | `tofu/` | The VMs as OpenTofu code |
 | `dev`, `dev-repo.sh` | The `dev` command and its GitHub key helper |
 | `test/` | Firewall and reinstall tests |
+
+## License
+
+[MIT](LICENSE): use, change and share it freely; just keep the copyright notice.
