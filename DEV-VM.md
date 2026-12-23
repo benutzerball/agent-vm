@@ -95,6 +95,12 @@ Then remove `dev` from `terraform.tfvars` and run `tofu apply`.
 - Firewall: same blocks as before. NTP was blocked because the live rules here predate the NTP rule;
   rerun `sudo ./setup-host.sh`
 
+Second run (2026-12-23), new VM made with `tofu apply`:
+
+- Passwordless sudo works for `fedora` over plain SSH and inside tmux, where the agent runs;
+  installing a package with `sudo dnf` works too
+- `dev port` works; a service listening on the VM host is not reachable from the VM
+
 Not tested: logging in to Claude in the VM, keyboard/mouse input to a forwarded game.
 
 ## Pitfalls found (for the next agent)

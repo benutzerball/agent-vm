@@ -69,8 +69,15 @@ peer was not repeated), plus:
 
 That run predates the NTP rule, which has only been tested in the nested rig so far.
 
-Not tested: loading at boot (needs a restart of the VM host), `setup-host.sh --remove`,
-and an existing virt-manager VM moved to this network.
+### Boot and existing VMs (2026-12-23)
+
+- After a restart of the VM host, `vmfilter.service` loaded the rules about 3 minutes before libvirt
+  created `virbr-restr`; the filter was working in a VM started afterwards.
+- An existing VM moved from an ordinary NAT network to `restricted` (NIC changed, full shutdown,
+  start): everything in `guest-check.sh` was open before; only web and DNS were open after.
+- NTP was still blocked, because the rules installed here predate the NTP rule.
+
+Not tested: `setup-host.sh --remove`, and NTP on real libvirt (rerun `sudo ./setup-host.sh` first).
 
 ## Limits
 
